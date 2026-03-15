@@ -1,0 +1,69 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import api from "../api/axios";
+
+export default function Navbar() {
+  const navigate = useNavigate();
+  const [cartCount, setCartCount] = useState(0);
+  const userId = localStorage.getItem("userId");
+
+  function logout() {
+    localStorage.clear();
+    setCartCount(0);
+    navigate("/login");
+  }
+
+  useEffect(() => {
+    const loadCart = async () => {
+      if (!userId) return setCartCount(0);
+
+      const res = await api.get(`/cart/${userId}`);
+      if (!res.data) {
+        setCartCount(0);
+        return;
+      }
+      const total = res.data.items.reduce(
+        (sum, item) => sum + item.quantity,
+        0,
+      );
+      setCartCount(total);
+    };
+    loadCart();
+    window.addEventListener("cartUpdated", loadCart);
+
+    return () => {
+      window.removeEventListener("cartUpdated", loadCart);
+    };
+  }, [userId]);
+  return (
+    <nav className="flex justify-between p-4 shadow">
+      <Link to="/" className="font-bold text-xl">
+        Banerjee Store
+      </Link>
+      <div className="flex items-center gap-4">
+        <Link to="/cart" className="relative text-xl">
+          🛒
+          {cartCount > 0 && (
+            <span className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full text-xs px-1">
+              {cartCount}
+            </span>
+          )}
+        </Link>
+        {!userId ? (
+          <>
+            <Link to="/login" className="text-lg">
+              Login
+            </Link>
+            <Link to="/signup" className="text-lg">
+              Signup
+            </Link>
+          </>
+        ) : (
+          <button onClick={logout} className="text-lg">
+            Logout
+          </button>
+        )}
+      </div>
+    </nav>
+  );
+}
